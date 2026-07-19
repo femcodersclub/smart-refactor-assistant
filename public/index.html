@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Refactor Assistant · FemCoders Club</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <h1>Smart Refactor Assistant</h1>
+    <p class="subtitle">Linter propio + Gemini · Proyecto del Post 10, FemCoders Club</p>
+  </header>
+
+  <main class="app-main">
+    <section class="editor-panel">
+      <label for="code-input">Pega tu código JavaScript</label>
+      <textarea
+        id="code-input"
+        spellcheck="false"
+        placeholder="function processOrder(order) {&#10;  if (order.total == 0) {&#10;    var discount = 0;&#10;  }&#10;  order.processed = true;&#10;  return order;&#10;}"
+      ></textarea>
+
+      <div id="lint-feedback" class="lint-feedback" aria-live="polite"></div>
+
+      <div class="mode-buttons">
+        <button data-mode="analyze" class="mode-btn active">Analizar</button>
+        <button data-mode="refactor" class="mode-btn">Refactorizar</button>
+        <button data-mode="tests" class="mode-btn">Generar tests</button>
+        <button data-mode="explain" class="mode-btn">Explicar</button>
+      </div>
+
+      <div class="actions">
+        <button id="run-btn" class="run-btn">Enviar a Gemini</button>
+        <button id="cancel-btn" class="cancel-btn" disabled>Cancelar</button>
+      </div>
+    </section>
+
+    <section class="output-panel">
+      <div class="quota-bar" id="quota-bar">Cuota: comprobando…</div>
+      <pre id="output" class="output" aria-live="polite"></pre>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>github.com/femcodersclub/smart-refactor-assistant</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

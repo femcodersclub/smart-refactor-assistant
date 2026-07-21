@@ -1,21 +1,15 @@
-// src/prompts.js
-//
-// Construcción de prompts para cada modo. Separar esto del cliente de
-// Gemini hace que el "prompting efectivo para código" (uno de los puntos
-// del Post 10) sea algo que se puede leer, revisar y mejorar de forma
-// aislada, sin tocar la lógica de red.
-
 export const MODES = {
   ANALYZE: 'analyze',
   REFACTOR: 'refactor',
   TESTS: 'tests',
   EXPLAIN: 'explain',
+  ROADMAP: 'roadmap',
 };
 
 function findingsSummary(findings) {
-  if (findings.length === 0) return 'El linter propio no ha detectado anti-patterns evidentes.';
+  if (findings.length === 0) return 'El linter local no ha detectado anti-patterns evidentes.';
   return findings
-    .map((f) => `- Línea ${f.line} (${f.rule}): ${f.message}`)
+    .map((finding) => `- Línea ${finding.line} (${finding.rule}): ${finding.message}`)
     .join('\n');
 }
 
@@ -27,7 +21,7 @@ export function buildPrompt(mode, code, findings = []) {
       return `Eres una ingeniera senior de JavaScript revisando código de otra desarrolladora.
 Responde en español, con un tono directo y profesional, sin frases de relleno.
 
-Un linter propio ya ha detectado esto en el código:
+Un linter local ya ha detectado esto en el código:
 ${findingsBlock}
 
 Código a analizar:
@@ -37,13 +31,12 @@ ${code}
 
 Da un análisis breve (máximo 200 palabras) que incluya: calidad general, riesgos reales
 (no hipotéticos) y, si aplica, matices sobre los hallazgos del linter que un análisis
-puramente sintáctico no puede ver (por ejemplo, si una mutación de parámetro es
-intencional o un bug real).`;
+puramente sintáctico no puede ver.`;
 
     case MODES.REFACTOR:
       return `Eres una ingeniera senior de JavaScript. Responde en español.
 
-Hallazgos del linter propio:
+Hallazgos del linter local:
 ${findingsBlock}
 
 Código a refactorizar:
@@ -57,17 +50,17 @@ comportamiento observable del código, solo su calidad.`;
 
     case MODES.TESTS:
       return `Eres una ingeniera senior de JavaScript escribiendo tests. Responde en español
-para las explicaciones, pero el código de test debe estar en inglés (nombres de
-variables, describe/it) siguiendo el estándar profesional.
+para las explicaciones, pero el código de test debe estar en inglés siguiendo el
+estándar profesional.
 
 Código a testear:
 \`\`\`javascript
 ${code}
 \`\`\`
 
-Genera tests unitarios usando node:test y node:assert (sin frameworks externos como
-Jest o Mocha). Cubre el caso principal, al menos un caso límite y un caso de error.
-Devuelve solo el bloque de código de los tests.`;
+Genera tests unitarios usando node:test y node:assert, sin frameworks externos.
+Cubre el caso principal, al menos un caso límite y un caso de error. Devuelve solo
+el bloque de código de los tests.`;
 
     case MODES.EXPLAIN:
       return `Eres una ingeniera senior de JavaScript explicando código a una colega.
@@ -78,9 +71,30 @@ Código a explicar:
 ${code}
 \`\`\`
 
-Explica qué hace este código y por qué está escrito así, en un máximo de 250
-palabras. Si hay alguna decisión de diseño no evidente (por ejemplo, por qué se
-usa un WeakMap en lugar de un Map, o por qué se debounca una función), destácala.`;
+Explica qué hace este código y por qué está escrito así, en un máximo de 250 palabras.
+Destaca cualquier decisión de diseño que no sea evidente.`;
+
+    case MODES.ROADMAP:
+      return `Eres una tech lead de JavaScript preparando un plan de mejora práctico.
+Responde en español, con criterio técnico y sin frases genéricas.
+
+Hallazgos del linter local:
+${findingsBlock}
+
+Código a revisar:
+\`\`\`javascript
+${code}
+\`\`\`
+
+Construye un plan priorizado con exactamente estas secciones:
+1. Diagnóstico en una frase.
+2. Ahora: hasta 3 cambios de impacto alto, indicando problema, riesgo y acción concreta.
+3. Después: hasta 3 mejoras de mantenibilidad o legibilidad.
+4. No tocar: decisiones que están bien y conviene conservar.
+5. Siguiente paso: una tarea pequeña que pueda completarse en menos de 30 minutos.
+
+No reescribas todo el código. Distingue claramente los errores reales de las preferencias
+de estilo y no inventes requisitos que no aparecen en el fragmento.`;
 
     default:
       throw new Error(`Modo desconocido: ${mode}`);

@@ -1,81 +1,92 @@
-// public/app.js
-//
-// Frontend vanilla JS. Dos cosas interesantes de esta implementación:
-//
-// 1. Reutiliza src/linter.js TAL CUAL desde el navegador (mismo módulo que
-//    usa el backend para construir el prompt). Cero duplicación de reglas.
-// 2. El feedback del linter se dispara con un debounce simple mientras
-//    escribes, para no relanzar el análisis en cada tecla.
-
 import { lintCode } from '/src/linter.js';
 
 const codeInput = document.getElementById('code-input');
-const lintFeedback = document.getElementById('lint-feedback');
 const modeButtons = document.querySelectorAll('.mode-btn');
 const runBtn = document.getElementById('run-btn');
 const cancelBtn = document.getElementById('cancel-btn');
+const copyBtn = document.getElementById('copy-btn');
+const sampleBtn = document.getElementById('sample-btn');
 const output = document.getElementById('output');
 const quotaBar = document.getElementById('quota-bar');
+const resultPanel = document.querySelector('.result-panel');
+const resultFindings = document.getElementById('result-findings');
+
+const SAMPLE_CODE = `function calculateTotal(items, discount) {
+  var total = 0;
+
+  items.forEach((item) => {
+    total += item.price * item.quantity;
+  });
+
+  if (discount == true) {
+    total = total * 0.9;
+  }
+
+  return total;
+}`;
 
 let currentMode = 'analyze';
 let abortController = null;
 
-function debounce(fn, delayMs) {
-  let timeoutId;
-  return (...args) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delayMs);
-  };
-}
-
 function renderLintFeedback(findings) {
+  resultFindings.classList.add('visible');
   if (findings.length === 0) {
-    lintFeedback.innerHTML = '<p class="lint-empty">Sin anti-patterns evidentes detectados por el linter propio.</p>';
+    resultFindings.innerHTML = '<h3>Revisión local</h3><p class="lint-empty">✓ Sin anti-patterns evidentes.</p>';
     return;
   }
-  lintFeedback.innerHTML = findings
-    .map((f) => `<div class="lint-item">Línea ${f.line} · ${f.message}</div>`)
+  resultFindings.innerHTML = '<h3>Hallazgos del linter local</h3>' + findings
+    .map((finding) => `<p>Línea ${finding.line} · ${finding.message}</p>`)
     .join('');
 }
 
-const runLintPreview = debounce(() => {
-  const findings = lintCode(codeInput.value);
-  renderLintFeedback(findings);
-}, 400);
+sampleBtn.addEventListener('click', () => {
+  codeInput.value = SAMPLE_CODE;
+  codeInput.focus();
+});
 
-codeInput.addEventListener('input', runLintPreview);
-
-modeButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    modeButtons.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentMode = btn.dataset.mode;
+modeButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    modeButtons.forEach((item) => item.classList.remove('active'));
+    button.classList.add('active');
+    currentMode = button.dataset.mode;
   });
 });
 
 async function refreshQuota() {
   try {
-    const res = await fetch('/api/quota');
-    const data = await res.json();
+    const response = await fetch('/api/quota');
+    const data = await response.json();
     renderQuota(data.quota, data.cache);
   } catch {
-    quotaBar.textContent = 'Cuota: no disponible (¿está el servidor corriendo?)';
+    quotaBar.textContent = 'Gemini no disponible · comprueba que el servidor esté activo';
   }
 }
 
 function renderQuota(quota, cache) {
   if (!quota) return;
   quotaBar.textContent =
-    `Cuota Gemini: ${quota.remainingThisMinute}/${quota.rpm} este minuto · ` +
-    `${quota.remainingToday}/${quota.rpd} hoy · ` +
-    `Caché: ${cache.hits} aciertos / ${cache.misses} fallos`;
+    `Gemini disponible · ${quota.remainingThisMinute}/${quota.rpm} solicitudes este minuto · ` +
+    `${quota.remainingToday}/${quota.rpd} hoy · Caché ${cache.hits}/${cache.misses}`;
+}
+
+function showOutput() {
+  resultPanel.classList.add('has-output');
+  copyBtn.disabled = false;
 }
 
 runBtn.addEventListener('click', async () => {
   const code = codeInput.value.trim();
-  if (!code) return;
+  if (!code) {
+    codeInput.focus();
+    codeInput.setCustomValidity('Pega o carga un fragmento de código para empezar.');
+    codeInput.reportValidity();
+    codeInput.addEventListener('input', () => codeInput.setCustomValidity(''), { once: true });
+    return;
+  }
 
-  output.textContent = '';
+  renderLintFeedback(lintCode(code));
+  output.textContent = 'Preparando revisión con Gemini…\n\n';
+  showOutput();
   runBtn.disabled = true;
   cancelBtn.disabled = false;
   abortController = new AbortController();
@@ -90,16 +101,17 @@ runBtn.addEventListener('click', async () => {
 
     if (!response.ok || !response.body) {
       const errorData = await response.json().catch(() => ({}));
-      output.textContent = `Error: ${errorData.error || response.statusText}`;
+      output.textContent = `No se pudo completar la revisión: ${errorData.error || response.statusText}`;
       return;
     }
 
+    output.textContent = '';
     await consumeNdjsonStream(response.body);
-  } catch (err) {
-    if (err.name === 'AbortError') {
-      output.textContent += '\n\n[Cancelado por la usuaria]';
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      output.textContent += '\n\n[Revisión cancelada]';
     } else {
-      output.textContent = `Error de red: ${err.message}`;
+      output.textContent = `Error de conexión: ${error.message}`;
     }
   } finally {
     runBtn.disabled = false;
@@ -108,8 +120,14 @@ runBtn.addEventListener('click', async () => {
   }
 });
 
-cancelBtn.addEventListener('click', () => {
-  abortController?.abort();
+cancelBtn.addEventListener('click', () => abortController?.abort());
+
+copyBtn.addEventListener('click', async () => {
+  if (!output.textContent) return;
+  await navigator.clipboard.writeText(output.textContent);
+  const previousLabel = copyBtn.textContent;
+  copyBtn.textContent = 'Copiado ✓';
+  setTimeout(() => { copyBtn.textContent = previousLabel; }, 1600);
 });
 
 async function consumeNdjsonStream(stream) {
@@ -121,14 +139,12 @@ async function consumeNdjsonStream(stream) {
     const { value, done } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-
     const lines = buffer.split('\n');
     buffer = lines.pop();
 
     for (const line of lines) {
       if (!line.trim()) continue;
-      const event = JSON.parse(line);
-      handleStreamEvent(event);
+      handleStreamEvent(JSON.parse(line));
     }
   }
 }
@@ -136,13 +152,11 @@ async function consumeNdjsonStream(stream) {
 function handleStreamEvent(event) {
   if (event.type === 'token') {
     output.textContent += event.text;
+    output.scrollTop = output.scrollHeight;
   } else if (event.type === 'done') {
     renderLintFeedback(event.findings);
-    renderQuota(event.quota, { hits: '—', misses: '—' });
     refreshQuota();
-    if (event.fromCache) {
-      output.textContent += '\n\n[Respuesta servida desde caché — no ha consumido cuota de Gemini]';
-    }
+    if (event.fromCache) output.textContent += '\n\n[Respuesta recuperada de la caché · no consumió cuota]';
   } else if (event.type === 'error') {
     output.textContent += `\n\n[Error: ${event.message}]`;
   }

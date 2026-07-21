@@ -3,47 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Smart Refactor Assistant · FemCoders Club</title>
+  <meta name="description" content="Revisa, mejora y aprende de tu código JavaScript con el linter de FemCoders Club y Gemini." />
+  <title>Smart Refactor · FemCoders Club</title>
+  <link rel="icon" type="image/jpeg" href="/assets/femcoders-logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <header class="app-header">
-    <h1>Smart Refactor Assistant</h1>
-    <p class="subtitle">Linter propio + Gemini · Proyecto del Post 10, FemCoders Club</p>
+    <nav class="nav-shell" aria-label="Navegación principal">
+      <a class="brand" href="/" aria-label="FemCoders Club · Inicio">
+        <img src="/assets/femcoders-logo.jpg" alt="FemCoders Club" />
+      </a>
+      <span class="ai-badge"><span aria-hidden="true">✦</span> Powered by Gemini</span>
+    </nav>
+
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">TU COPILOTO DE CÓDIGO</p>
+        <h1>Código más claro.<br /><span>Decisiones más inteligentes.</span></h1>
+        <p class="hero-description">Detecta anti-patterns al instante y usa Gemini para analizar, refactorizar, explicar y convertir hallazgos en un plan de mejora accionable.</p>
+        <div class="hero-pills" aria-label="Características">
+          <span>Sin frameworks</span><span>Streaming en vivo</span><span>Tu API key protegida</span>
+        </div>
+      </div>
+      <div class="hero-mark" aria-hidden="true">
+        <span>&lt;/&gt;</span>
+        <i>✦</i>
+      </div>
+    </div>
   </header>
 
   <main class="app-main">
-    <section class="editor-panel">
-      <label for="code-input">Pega tu código JavaScript</label>
-      <textarea
-        id="code-input"
-        spellcheck="false"
-        placeholder="function processOrder(order) {&#10;  if (order.total == 0) {&#10;    var discount = 0;&#10;  }&#10;  order.processed = true;&#10;  return order;&#10;}"
-      ></textarea>
-
-      <div id="lint-feedback" class="lint-feedback" aria-live="polite"></div>
-
-      <div class="mode-buttons">
-        <button data-mode="analyze" class="mode-btn active">Analizar</button>
-        <button data-mode="refactor" class="mode-btn">Refactorizar</button>
-        <button data-mode="tests" class="mode-btn">Generar tests</button>
-        <button data-mode="explain" class="mode-btn">Explicar</button>
+    <section class="workspace" aria-labelledby="workspace-title">
+      <div class="panel-heading">
+        <div>
+          <p class="step">01 · TU CÓDIGO</p>
+          <h2 id="workspace-title">¿Qué quieres mejorar hoy?</h2>
+        </div>
+        <button id="sample-btn" class="text-btn" type="button">Cargar ejemplo</button>
       </div>
 
+      <div class="editor-wrap">
+        <span class="editor-label">JAVASCRIPT</span>
+        <textarea id="code-input" spellcheck="false" aria-label="Código JavaScript"
+          placeholder="Pega aquí tu código JavaScript…"></textarea>
+      </div>
+
+      <fieldset class="mode-fieldset">
+        <legend>Elige cómo puede ayudarte Gemini</legend>
+        <div class="mode-buttons">
+          <button data-mode="analyze" class="mode-btn active" type="button"><b>01</b><span><strong>Analizar</strong><small>Riesgos y calidad</small></span></button>
+          <button data-mode="refactor" class="mode-btn" type="button"><b>02</b><span><strong>Refactorizar</strong><small>Código más limpio</small></span></button>
+          <button data-mode="tests" class="mode-btn" type="button"><b>03</b><span><strong>Tests</strong><small>Cobertura útil</small></span></button>
+          <button data-mode="explain" class="mode-btn" type="button"><b>04</b><span><strong>Explicar</strong><small>Aprende el porqué</small></span></button>
+          <button data-mode="roadmap" class="mode-btn" type="button"><b>05</b><span><strong>Plan de mejora</strong><small>Prioridades con impacto</small></span></button>
+        </div>
+      </fieldset>
+
       <div class="actions">
-        <button id="run-btn" class="run-btn">Enviar a Gemini</button>
-        <button id="cancel-btn" class="cancel-btn" disabled>Cancelar</button>
+        <button id="run-btn" class="run-btn" type="button"><span>Revisar con Gemini</span><b aria-hidden="true">→</b></button>
+        <button id="cancel-btn" class="cancel-btn" type="button" disabled>Cancelar</button>
       </div>
     </section>
 
-    <section class="output-panel">
-      <div class="quota-bar" id="quota-bar">Cuota: comprobando…</div>
+    <section class="result-panel" aria-labelledby="result-title">
+      <div class="result-header">
+        <div>
+          <p class="step">02 · RESULTADO</p>
+          <h2 id="result-title">Revisión inteligente</h2>
+        </div>
+        <button id="copy-btn" class="copy-btn" type="button" disabled>Copiar</button>
+      </div>
+      <div class="quota-bar" id="quota-bar">Conectando con Gemini…</div>
+      <div id="result-findings" class="result-findings" aria-live="polite"></div>
+      <div id="output-empty" class="output-empty">
+        <div class="spark">✦</div>
+        <h3>Tu revisión aparecerá aquí</h3>
+        <p>Selecciona un objetivo y deja que Gemini profundice en lo que el linter encuentra.</p>
+      </div>
       <pre id="output" class="output" aria-live="polite"></pre>
     </section>
   </main>
 
   <footer class="app-footer">
-    <p>github.com/femcodersclub/smart-refactor-assistant</p>
+    <img src="/assets/femcoders-logo.jpg" alt="" />
+    <p>Hecho con código, comunidad y mucha curiosidad.</p>
+    <a href="https://github.com/femcodersclub/smart-refactor-assistant" target="_blank" rel="noreferrer">Ver en GitHub ↗</a>
   </footer>
 
   <script type="module" src="/app.js"></script>

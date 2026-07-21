@@ -81,7 +81,7 @@ async function handleAnalyze(req, res, { cache, geminiClient }) {
   });
 
   const controller = new AbortController();
-  req.on('close', () => controller.abort());
+  req.on('aborted', () => controller.abort());
 
   try {
     const { findings, fromCache, quota } = await runAnalysis({
@@ -116,14 +116,21 @@ function readJsonBody(req) {
 }
 
 async function serveStatic(req, res) {
-  const urlPath = req.url === '/' ? '/index.html' : req.url;
-  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const urlPath = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
+  const safePath = path.posix.normalize(urlPath);
+
+  if (safePath === '..' || safePath.startsWith('../')) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Acceso denegado');
+    return;
+  }
 
   // El frontend importa src/linter.js directamente como módulo ES para
   // tener feedback instantáneo del linter sin ir al servidor. El mismo
   // archivo se reutiliza en el backend para construir el prompt de Gemini:
   // una sola fuente de verdad para las reglas de linting.
-  const baseDir = safePath.startsWith('/src/') ? ROOT_DIR : PUBLIC_DIR;
+  const baseDir = safePath.startsWith('src/') ? ROOT_DIR : PUBLIC_DIR;
   const filePath = path.join(baseDir, safePath);
 
   try {
@@ -139,7 +146,8 @@ async function serveStatic(req, res) {
 
 // Solo arranca el servidor si este archivo se ejecuta directamente
 // (node src/server.js), no cuando otro módulo lo importa para tests.
-const isMainModule = process.argv[1] && import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = process.argv[1]
+  && path.resolve(fileURLToPath(import.meta.url)) === path.resolve(process.argv[1]);
 
 if (isMainModule) {
   const apiKey = process.env.GEMINI_API_KEY;

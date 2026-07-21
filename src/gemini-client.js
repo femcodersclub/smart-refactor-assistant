@@ -10,7 +10,7 @@
 // con límites de free tier muy ajustados (5-15 peticiones/minuto según
 // el modelo de Gemini).
 
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const MAX_RETRIES = 4;
 const BASE_DELAY_MS = 1000;
@@ -154,7 +154,9 @@ export class GeminiClient {
         if (!jsonStr || jsonStr === '[DONE]') continue;
         try {
           const parsed = JSON.parse(jsonStr);
-          const text = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const text = (parsed?.candidates?.[0]?.content?.parts || [])
+            .map((part) => part.text || '')
+            .join('');
           if (text) {
             full += text;
             onToken(text);

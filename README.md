@@ -6,7 +6,7 @@
 
 > La demo de GitHub Pages ejecuta el linter local. El análisis con Gemini requiere iniciar el servidor Node para mantener protegida la clave de API.
 
-Proyecto del **Post 10 — JavaScript + IA Aplicada** de la serie de FemCoders Club.
+Proyecto del artículo [JavaScript + IA aplicada con Gemini](https://www.femcodersclub.com/recursos/js/ia-javascript-gemini) de la serie de FemCoders Club.
 
 Analiza código JavaScript combinando dos capas: un **linter propio** que detecta anti-patterns comunes al instante (sin gastar cuota de ninguna API) y **Gemini** (la API gratuita de Google AI Studio) para el análisis profundo, el refactoring, la generación de tests y las explicaciones en español. Vanilla JS en el frontend, Node.js nativo en el backend, sin frameworks ni dependencias externas.
 
@@ -16,7 +16,7 @@ Llamar a una API de IA directamente desde el navegador expondría tu clave a cua
 
 El linter (`src/linter.js`) no depende de Node en ningún punto, así que se importa **tal cual** tanto en el backend (para construir el prompt) como en el navegador (para dar feedback instantáneo mientras escribes, con debounce). Una sola fuente de verdad para las reglas.
 
-La caché de respuestas reutiliza el patrón LRU del [Post 04 de la serie](https://www.femcodersclub.com) y el manejo de reintentos con backoff exponencial reutiliza el del [Post 02](https://www.femcodersclub.com) — ambos son necesarios de verdad aquí, porque el free tier de Gemini tiene límites de peticiones muy ajustados.
+La caché de respuestas reutiliza el patrón LRU explicado en [Estructuras de datos en JavaScript](https://www.femcodersclub.com/recursos/js/estructuras-datos-js) y el manejo de reintentos con backoff exponencial reutiliza el del artículo sobre el [event loop de JavaScript](https://www.femcodersclub.com/recursos/js/event-loop-javascript) — ambos son necesarios de verdad aquí, porque el free tier de Gemini tiene límites de peticiones muy ajustados.
 
 ## Configuración
 

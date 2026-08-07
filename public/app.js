@@ -1,4 +1,6 @@
-import { lintCode } from '/src/linter.js';
+import { lintCode } from './src/linter.js';
+
+const IS_GITHUB_PAGES = window.location.hostname.endsWith('github.io');
 
 const codeInput = document.getElementById('code-input');
 const modeButtons = document.querySelectorAll('.mode-btn');
@@ -53,6 +55,11 @@ modeButtons.forEach((button) => {
 });
 
 async function refreshQuota() {
+  if (IS_GITHUB_PAGES) {
+    quotaBar.textContent = 'Demo estática · el linter local está disponible · Gemini requiere el servidor Node';
+    return;
+  }
+
   try {
     const response = await fetch('/api/quota');
     const data = await response.json();
@@ -84,7 +91,17 @@ runBtn.addEventListener('click', async () => {
     return;
   }
 
-  renderLintFeedback(lintCode(code));
+  const findings = lintCode(code);
+  renderLintFeedback(findings);
+
+  if (IS_GITHUB_PAGES) {
+    output.textContent = findings.length
+      ? 'Análisis local completado. Para usar Gemini, ejecuta el proyecto con npm start.'
+      : 'No se detectaron anti-patterns evidentes. Para usar Gemini, ejecuta el proyecto con npm start.';
+    showOutput();
+    return;
+  }
+
   output.textContent = 'Preparando revisión con Gemini…\n\n';
   showOutput();
   runBtn.disabled = true;

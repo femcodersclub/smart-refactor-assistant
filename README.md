@@ -1,5 +1,11 @@
 # Smart Refactor Assistant
 
+![Interfaz de Smart Refactor Assistant](public/assets/captura-proyecto.png)
+
+**Demo:** [femcodersclub.github.io/smart-refactor-assistant](https://femcodersclub.github.io/smart-refactor-assistant/)
+
+> La demo de GitHub Pages ejecuta el linter local. El análisis con Gemini requiere iniciar el servidor Node para mantener protegida la clave de API.
+
 Proyecto del **Post 10 — JavaScript + IA Aplicada** de la serie de FemCoders Club.
 
 Analiza código JavaScript combinando dos capas: un **linter propio** que detecta anti-patterns comunes al instante (sin gastar cuota de ninguna API) y **Gemini** (la API gratuita de Google AI Studio) para el análisis profundo, el refactoring, la generación de tests y las explicaciones en español. Vanilla JS en el frontend, Node.js nativo en el backend, sin frameworks ni dependencias externas.
